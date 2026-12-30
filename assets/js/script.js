@@ -915,14 +915,31 @@ ACTIVE NAV LINK
 Highlights whichever page the visitor is currently on in the main menu.
 ============================================ */
 $(function () {
-    var currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    var rawPage = window.location.pathname.split('/').pop().split('?')[0].split('#')[0];
+    var currentPage = rawPage || 'index.html';
 
-    $('.navigation .nav-link-click').each(function () {
-        var linkPage = $(this).attr('href');
+    // Map portfolio sub-pages to works.html (Portfolio)
+    if (currentPage === 'brand-motion-page.html' || currentPage === 'single-project.html') {
+        currentPage = 'works.html';
+    }
+
+    var $links = $('.navigation .nav-link-click');
+    var matched = false;
+
+    $links.each(function () {
+        var href = $(this).attr('href');
+        var linkPage = href ? href.split('/').pop().split('?')[0].split('#')[0] : '';
         if (linkPage === currentPage) {
+            $('.navigation li').removeClass('current-page');
             $(this).closest('li').addClass('current-page');
+            matched = true;
+            return false;
         }
     });
+
+    if (!matched && !$('.navigation li.current-page').length && $links.length) {
+        $links.first().closest('li').addClass('current-page');
+    }
 });
 
 
@@ -1004,137 +1021,123 @@ $(function () {
 });
 
 
-/* ============================================
-LIQUID NAVBAR ANIMATION (Code & Chill Inspired)
-Smooth viscous liquid motion, wave & droplet indicator
-============================================ */
+/* ====================================================
+   CLEAN LIQUID POP NAVIGATION BAR CONTROLLER
+   - Minimalist & elegant floating capsule
+   - Smooth liquid spring pill transition ONLY on click / active page
+   - Zero cursor tracking, zero extra lights or glowing blobs
+   ==================================================== */
 $(function () {
     var $nav = $('.main-menu .navigation');
     if (!$nav.length) return;
 
-    // 1. Add sleek micro-icons to nav links if not present
-    var iconMap = {
-        'index.html': 'ri-home-4-line',
-        'works.html': 'ri-play-circle-line',
-        'service.html': 'ri-magic-line',
-        'about.html': 'ri-user-3-line',
-        'contact.html': 'ri-mail-send-line'
-    };
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    $nav.find('li a').each(function () {
-        var $a = $(this);
-        if (!$a.find('i').length) {
-            var href = $a.attr('href') || '';
-            var key = href.split('/').pop().split('?')[0] || 'index.html';
-            var iconClass = iconMap[key] || 'ri-circle-line';
-            $a.prepend('<i class="' + iconClass + '"></i> ');
-        }
-    });
+    // 1. Remove all ambient lights, blobs, glare and old trackers
+    $('.liquid-nav-mesh').remove();
+    $nav.find('.liquid-glare-container').remove();
+    $nav.find('.liquid-glare').remove();
+    $nav.find('.neon-arch-tracker').remove();
+    $nav.find('.nav-dot').remove();
 
-    // 2. Build the liquid tracker element
-    var $tracker = $(
-        '<div class="nav-liquid-tracker">' +
-            '<div class="liquid-pill-bg"></div>' +
-            '<div class="liquid-wave-container">' +
-                '<svg class="liquid-wave-svg" viewBox="0 0 50 16" preserveAspectRatio="none">' +
-                    '<path d="M 0,16 Q 15,16 20,4 Q 25,-2 30,4 Q 35,16 50,16 Z" />' +
-                '</svg>' +
-                '<span class="liquid-drop"></span>' +
-            '</div>' +
-        '</div>'
-    );
-    $nav.append($tracker);
-
-    var moveTimeout = null;
-
-    function getActiveItem() {
-        var $current = $nav.find('li.current-page');
-        if ($current.length && $current.is(':visible')) return $current;
-        return $nav.find('li:first');
+    // 2. Ensure active pill exists inside navigation
+    var $activePill = $nav.find('.active-pill');
+    if (!$activePill.length) {
+        $activePill = $('<span class="active-pill" id="liquidActivePill" aria-hidden="true"></span>');
+        $nav.prepend($activePill);
     }
 
-    function positionTracker($item, animate) {
-        if (window.innerWidth < 992 || !$item || !$item.length) {
-            $tracker.removeClass('is-visible');
-            return;
+    // 3. Precise liquid spring pill positioning via CSS variables (zero double-offset)
+    function movePill($target, animate) {
+        if (window.innerWidth < 992) return;
+        if (!$target || !$target.length) $target = $nav.find('li.current-page');
+        if (!$target.length) $target = $nav.find('li:first');
+        if (!$target.length) return;
+
+        var navEl = $nav[0];
+        var targetEl = $target[0];
+        var navRect = navEl.getBoundingClientRect();
+        var targetRect = targetEl.getBoundingClientRect();
+
+        var x = Math.round(targetRect.left - navRect.left);
+        var width = Math.round(targetRect.width);
+
+        if (width === 0) return;
+
+        if (!animate || reduceMotion) {
+            $activePill.css('transition', 'none');
+            navEl.style.setProperty('--pill-x', x + 'px');
+            navEl.style.setProperty('--pill-w', width + 'px');
+            void $activePill[0].offsetWidth; // force reflow
+            if (!reduceMotion) {
+                setTimeout(function () {
+                    $activePill.css('transition', '');
+                }, 40);
+            }
+        } else {
+            $activePill.css('transition', '');
+            navEl.style.setProperty('--pill-x', x + 'px');
+            navEl.style.setProperty('--pill-w', width + 'px');
         }
-
-        var navOffset = $nav.offset();
-        var itemOffset = $item.offset();
-        if (!itemOffset || !navOffset) return;
-
-        var left = itemOffset.left - navOffset.left;
-        var top = itemOffset.top - navOffset.top;
-        var width = $item.outerWidth();
-        var height = $item.outerHeight();
-
-        // Constrain strictly within navigation capsule bounds
-        var navWidth = $nav.outerWidth();
-        var minLeft = 3;
-        var maxLeft = Math.max(minLeft, navWidth - width - 3);
-        left = Math.max(minLeft, Math.min(left, maxLeft));
-
-        $nav.find('li').removeClass('active-liquid');
-        $item.addClass('active-liquid');
-
-        if (animate) {
-            $tracker.addClass('is-moving');
-            clearTimeout(moveTimeout);
-            moveTimeout = setTimeout(function () {
-                $tracker.removeClass('is-moving');
-            }, 300);
-        }
-
-        $tracker.css({
-            left: left + 'px',
-            top: top + 'px',
-            width: width + 'px',
-            height: height + 'px'
-        }).addClass('is-visible');
     }
 
-    // Initial positioning
-    setTimeout(function () {
-        positionTracker(getActiveItem(), false);
-    }, 150);
+    // Initial position on active item
+    var $currentTab = $nav.find('li.current-page');
+    if ($currentTab.length) {
+        movePill($currentTab, false);
+    }
 
-    // Reposition when images / fonts load
     $(window).on('load', function () {
-        positionTracker(getActiveItem(), false);
+        movePill($nav.find('li.current-page'), false);
     });
 
-    // Click interaction: animate the liquid tracker smoothly to the clicked tab, then navigate
-    $nav.on('click', 'li a', function (e) {
+    $(window).on('resize', function () {
+        movePill($nav.find('li.current-page'), false);
+    });
+
+    // 4. Click handling: animate the liquid pop pill smoothly to the clicked tab, then navigate
+    $nav.on('click', 'li a.nav-link-click', function (e) {
         var $a = $(this);
         var href = $a.attr('href');
         var $li = $a.closest('li');
 
-        // Allow middle click or Ctrl/Cmd click to open in background tab normally
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.which === 2) {
             return;
         }
 
-        // If clicking the current active tab, no slide needed
         if ($li.hasClass('current-page')) {
+            if (href === '#' || href === 'javascript:void(0)') {
+                e.preventDefault();
+            }
             return;
         }
 
-        // Animate the liquid tracker to the clicked tab
+        // Tactile liquid pop trigger
+        $activePill.removeClass('popping');
+        void $activePill[0].offsetWidth; // force reflow
+        $activePill.addClass('popping');
+
+        // Animate the liquid pill to the clicked tab
         $nav.find('li').removeClass('current-page');
         $li.addClass('current-page');
-        positionTracker($li, true);
+        $nav.find('li a.nav-link-click').attr('aria-selected', 'false');
+        $a.attr('aria-selected', 'true');
 
-        // Smooth delay so the visitor sees the fluid liquid slide animation before navigating
+        movePill($li, true);
+
         if (href && href !== '#' && !href.startsWith('javascript:')) {
             e.preventDefault();
             setTimeout(function () {
                 window.location.href = href;
-            }, 360);
+            }, 220);
         }
     });
 
-    $(window).on('resize', function () {
-        positionTracker(getActiveItem(), false);
+    // 5. Theme toggle alignment update
+    $('#themeToggle').on('click', function () {
+        setTimeout(function () {
+            movePill($nav.find('li.current-page'), false);
+        }, 60);
     });
 });
 

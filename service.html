@@ -87,19 +87,20 @@
                                     </a>
                                 </div>
                                 <!-- Toggle Button -->
-                                <button type="button" class="navbar-toggle" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                                <button type="button" class="navbar-toggle" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-label="Toggle navigation">
                                     <span class="icon-bar"></span>
                                     <span class="icon-bar"></span>
                                     <span class="icon-bar"></span>
                                 </button>
                             </div>
                             <div class="navbar-collapse collapse">
-                                <ul class="navigation onepage clearfix">
-                                    <li><a class="nav-link-click" href="index.html">Home</a></li>
-                                    <li><a class="nav-link-click" href="works.html">works</a></li>
-                                    <li><a class="nav-link-click" href="service.html">services</a></li>
-                                    <li><a class="nav-link-click" href="about.html">about</a></li>
-                                    <li><a class="nav-link-click" href="contact.html">Contact</a></li>
+                                <ul class="navigation onepage clearfix" data-active-index="2" role="tablist" aria-label="Primary Navigation">
+                                    <span class="active-pill" id="liquidActivePill" aria-hidden="true"></span>
+                                    <li data-index="0" role="presentation"><a class="nav-link-click" href="index.html" role="tab" aria-selected="false"><span class="nav-icon-wrap"><i class="ri-home-4-line"></i></span><span class="nav-text">Home</span></a></li>
+                                    <li data-index="1" role="presentation"><a class="nav-link-click" href="works.html" role="tab" aria-selected="false"><span class="nav-icon-wrap"><i class="ri-briefcase-4-line"></i></span><span class="nav-text">Works</span></a></li>
+                                    <li class="current-page" data-index="2" role="presentation"><a class="nav-link-click" href="service.html" role="tab" aria-selected="true"><span class="nav-icon-wrap"><i class="ri-apps-2-line"></i></span><span class="nav-text">Services</span></a></li>
+                                    <li data-index="3" role="presentation"><a class="nav-link-click" href="about.html" role="tab" aria-selected="false"><span class="nav-icon-wrap"><i class="ri-user-3-line"></i></span><span class="nav-text">About</span></a></li>
+                                    <li data-index="4" role="presentation"><a class="nav-link-click" href="contact.html" role="tab" aria-selected="false"><span class="nav-icon-wrap"><i class="ri-mail-line"></i></span><span class="nav-text">Contact</span></a></li>
                                 </ul>
                             </div>
                         </nav>
